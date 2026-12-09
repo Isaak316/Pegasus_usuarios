@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chofer - Carreras Asignadas</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            min-height: 100vh;
+        }
+
+        .vista {
+            display: none;
+            width: 100%;
+            min-height: 100vh;
+        }
+
+        .vista.activa {
+            display: flex;
+        }
+
+        #vista-login, #vista-registro {
+            background-color: #e2e8f0;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .card-box {
+            background-color: #ffffff;
+            width: 100%;
+            max-width: 410px;
+            padding: 26px 22px;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+            box-sizing: border-box;
+        }
+
+        .card-box h1 {
+            text-align: center;
+            font-size: 23px;
+            margin: 0 0 6px 0;
+        }
+
+        .subtitulo {
+            text-align: center;
+            font-size: 13px;
+            color: #64748b;
+            margin: 0 0 18px 0;
+        }
+
+        .aviso-registro {
+            background-color: #fef3c7;
+            border-left: 4px solid #d97706;
+            color: #92400e;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-bottom: 14px;
+        }
+
+        .input-group {
+            margin-bottom: 13px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 4px;
+        }
+
+        input[type="text"],
+        input[type="tel"],
+        input[type="password"] {
+            width: 100%;
+            padding: 11px;
+            font-size: 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            box-sizing: border-box;
+            background-color: #f8fafc;
+        }
+
+        input[readonly] {
+            background-color: #e2e8f0;
+            font-weight: 700;
+        }
+
+        .fila-doble {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .remember-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .remember-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin-right: 10px;
+            accent-color: #0f172a;
+        }
+
+        .remember-group label {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 500;
+            color: #475569;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            font-size: 15px;
+            font-weight: 700;
+            color: #ffffff;
+            background-color: #0f172a;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .btn-primary:disabled {
+            background-color: #94a3b8;
+        }
+
+        .btn-secundario {
+            width: 100%;
+            padding: 11px;
+            margin-top: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+            background: transparent;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .mensaje-error {
+            color: #dc2626;
+            font-size: 13px;
+            text-align: center;
+            margin-top: 10px;
+            min-height: 18px;
+        }
+
+        #vista-carreras {
+            flex-direction: column;
+            max-width: 520px;
+            margin: 0 auto;
+            padding: 16px;
+            box-sizing: border-box;
+        }
+
+        header {
+            background-color: #ffffff;
+            padding: 14px 16px;
+            border-radius: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            margin-bottom: 12px;
+        }
+
+        .chofer-titulo {
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .chofer-sub {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .header-acciones {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pill-estado {
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+        }
+
+        /* Rojo = OCUPADO | Verde = LIBRE */
+        .pill-ocupado {
+            background-color: #dc2626;
+            color: #ffffff;
+        }
+
+        .pill-libre {
+            background-color: #16a34a;
+            color: #ffffff;
+        }
+
+        #logout-btn {
+            background: none;
+            border: 1px solid #cbd5e1;
+            color: #475569;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .barra-lista {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .barra-lista h2 {
+            font-size: 16px;
+            margin: 0;
+        }
+
+        #btn-refrescar {
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* Tarjeta de carrera en curso (cuando aceptó y está OCUPADO) */
+        #carrera-activa-box {
+            display: none;
+            background-color: #fff1f2;
+            border: 2px solid #dc2626;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 14px;
+            box-shadow: 0 4px 14px rgba(220, 38, 38, 0.12);
+        }
+
+        #carrera-activa-box.visible {
+            display: block;
+        }
+
+        .activa-badge {
+            display: inline-block;
+            background-color: #dc2626;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .btn-finalizar {
+            width: 100%;
+            padding: 16px;
+            font-size: 16px;
+            font-weight: 800;
+            color: #ffffff;
+            background-color: #0f172a;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .btn-finalizar:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        #lista-carreras {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .carrera-card {
+            background-color: #ffffff;
+            border-radius: 14px;
+            padding: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+            border-left: 5px solid #0d9488;
+        }
+
+        .carrera-top {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 6px;
+        }
+
+        .carrera-cliente {
+            font-size: 17px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 4px;
+        }
+
+        .carrera-ubicacion {
+            font-size: 14px;
+            color: #334155;
+            background-color: #f8fafc;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0 14px 0;
+            border: 1px solid #e2e8f0;
+        }
+
+        .acciones-carrera {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn-aceptar {
+            padding: 14px;
+            font-size: 15px;
+            font-weight: 800;
+            color: #ffffff;
+            background-color: #16a34a;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .btn-rechazar {
+            padding: 14px;
+            font-size: 15px;
+            font-weight: 800;
+            color: #ffffff;
+            background-color: #dc2626;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .btn-aceptar:disabled, .btn-rechazar:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .vacio-box {
+            background-color: #ffffff;
+            border-radius: 14px;
+            padding: 28px 18px;
+            text-align: center;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        #aviso-central {
+            margin-top: 12px;
+            font-size: 13px;
+            text-align: center;
+            color: #334155;
+            min-height: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="vista-login" class="vista activa">
+        <div class="card-box">
+            <h1>Acceso Chofer</h1>
+            <p class="subtitulo">Ingresa tu teléfono para ver carreras asignadas por central</p>
+
+            <div class="input-group">
+                <label for="login-chofer-tel">Teléfono del Chofer</label>
+                <input type="tel" id="login-chofer-tel" placeholder="Ej: 0991234567">
+            </div>
+
+            <div class="input-group">
+                <label for="login-chofer-clave">Clave</label>
+                <input type="password" id="login-chofer-clave" placeholder="Ingresa tu clave">
+            </div>
+
+            <div class="remember-group">
+                <input type="checkbox" id="chofer-recordarme" checked>
+                <label for="chofer-recordarme">Recordarme en este equipo</label>
+            </div>
+
+            <button type="button" id="btn-login-chofer" class="btn-primary" onclick="validarChofer()">CONTINUAR</button>
+            <div id="login-chofer-error" class="mensaje-error"></div>
+        </div>
+    </div>
+
+    <div id="vista-registro" class="vista">
+        <div class="card-box">
+            <h1>Registro de Chofer</h1>
+            <p class="subtitulo">Completa los datos de tu unidad para comenzar</p>
+
+            <div class="aviso-registro">
+                Este teléfono aún no está registrado como chofer. Regístrate para recibir asignaciones.
+            </div>
+
+            <div class="input-group">
+                <label for="reg-chofer-tel">Teléfono</label>
+                <input type="tel" id="reg-chofer-tel" readonly>
+            </div>
+
+            <div class="input-group">
+                <label for="reg-chofer-nombre">Nombre completo</label>
+                <input type="text" id="reg-chofer-nombre" placeholder="Ej: Carlos Mendoza">
+            </div>
+
+            <div class="fila-doble">
+                <div class="input-group">
+                    <label for="reg-chofer-unidad">Unidad / Disco</label>
+                    <input type="text" id="reg-chofer-unidad" placeholder="Ej: 05">
+                </div>
+                <div class="input-group">
+                    <label for="reg-chofer-placa">Placa</label>
+                    <input type="text" id="reg-chofer-placa" placeholder="Ej: ABC-1234">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="reg-chofer-vehiculo">Vehículo (Marca / Modelo)</label>
+                <input type="text" id="reg-chofer-vehiculo" placeholder="Ej: Hyundai Accent">
+            </div>
+
+            <div class="input-group">
+                <label for="reg-chofer-clave">Crea tu clave</label>
+                <input type="password" id="reg-chofer-clave" placeholder="Ej: 040783">
+            </div>
+
+            <button type="button" id="btn-reg-chofer" class="btn-primary" onclick="registrarChofer()">REGISTRARME Y CONTINUAR</button>
+            <button type="button" class="btn-secundario" onclick="volverLoginChofer()">← Volver</button>
+            <div id="reg-chofer-error" class="mensaje-error"></div>
+        </div>
+    </div>
+
+    <div id="vista-carreras" class="vista">
+        <header>
+            <div>
+                <div id="lbl-chofer-nombre" class="chofer-titulo">Chofer</div>
+                <div id="lbl-chofer-unidad" class="chofer-sub">Unidad -- · Placa --</div>
+            </div>
+            <div class="header-acciones">
+                <span id="pill-estado-chofer" class="pill-estado pill-libre">LIBRE</span>
+                <button type="button" id="logout-btn" onclick="cerrarSesionChofer()">Salir</button>
+            </div>
+        </header>
+
+        <!-- Tarjeta cuando el chofer aceptó una carrera y está OCUPADO (rojo) -->
+        <div id="carrera-activa-box">
+            <span class="activa-badge">🔴 Carrera en curso · Ocupado</span>
+            <div id="activa-cliente" class="carrera-cliente">Cliente</div>
+            <div id="activa-ubicacion" class="carrera-ubicacion">📍 Recogida: -</div>
+            <button type="button" id="btn-finalizar-carrera" class="btn-finalizar" onclick="finalizarCarreraActual()">
+                🏁 FINALIZAR CARRERA (PONER LIBRE)
+            </button>
+        </div>
+
+        <div class="barra-lista">
+            <h2>Carreras asignadas por central</h2>
+            <button type="button" id="btn-refrescar" onclick="cargarCarreras()">🔄 Actualizar</button>
+        </div>
+
+        <div id="lista-carreras">
+            <div class="vacio-box">Esperando asignaciones de central...</div>
+        </div>
+
+        <div id="aviso-central"></div>
+    </div>
+
+    <script>
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzp4oYtr7pbn_A62fVj0eAiIcyDJYeZ0glKhJSL1FkwedBIrtY0-81jkzBKZYZ_gvCv/exec";
+        let choferActual = null;
+        let carreraEnCurso = null;
+        let intervaloPolling = null;
+
+        window.onload = async function() {
+            const sesion = localStorage.getItem("taxi_chofer_sesion");
+            if (sesion) {
+                try {
+                    const d = JSON.parse(sesion);
+                    if (d.recordar && d.telefono) {
+                        const resp = await fetch(APPS_SCRIPT_URL + "?accion=validar_chofer&telefono=" + encodeURIComponent(d.telefono));
+                        const data = await resp.json();
+                        if (data.ok && data.existe && data.chofer) {
+                            entrarACarreras(data.chofer);
+                        }
+                    }
+                } catch (e) {
+                    console.error(e);
+                }
+            }
+        };
+
+        function cambiarVista(id) {
+            document.querySelectorAll(".vista").forEach(function(v) {
+                v.classList.remove("activa");
+            });
+            document.getElementById(id).classList.add("activa");
+        }
+
+        function volverLoginChofer() {
+            document.getElementById("login-chofer-error").textContent = "";
+            cambiarVista("vista-login");
+        }
+
+        async function validarChofer() {
+            const tel = document.getElementById("login-chofer-tel").value.trim();
+            const clave = document.getElementById("login-chofer-clave").value.trim();
+            const recordar = document.getElementById("chofer-recordarme").checked;
+            const err = document.getElementById("login-chofer-error");
+            const btn = document.getElementById("btn-login-chofer");
+
+            if (!tel) {
+                err.textContent = "Ingresa tu número de teléfono.";
+                return;
+            }
+
+            err.textContent = "Validando chofer...";
+            btn.disabled = true;
+
+            try {
+                const resp = await fetch(APPS_SCRIPT_URL + "?accion=validar_chofer&telefono=" + encodeURIComponent(tel));
+                const data = await resp.json();
+
+                if (!data.ok) {
+                    err.textContent = data.error || "Error al consultar chofer.";
+                    return;
+                }
+
+                if (data.existe && data.chofer) {
+                    if (recordar) {
+                        localStorage.setItem("taxi_chofer_sesion", JSON.stringify({ telefono: tel, recordar: true }));
+                    } else {
+                        localStorage.removeItem("taxi_chofer_sesion");
+                    }
+                    err.textContent = "";
+                    entrarACarreras(data.chofer);
+                } else {
+                    err.textContent = "";
+                    document.getElementById("reg-chofer-tel").value = tel;
+                    document.getElementById("reg-chofer-clave").value = clave;
+                    document.getElementById("reg-chofer-error").textContent = "";
+                    cambiarVista("vista-registro");
+                }
+            } catch (e) {
+                console.error(e);
+                err.textContent = "Error de conexión con Google Sheets.";
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function registrarChofer() {
+            const tel = document.getElementById("reg-chofer-tel").value.trim();
+            const nombre = document.getElementById("reg-chofer-nombre").value.trim();
+            const unidad = document.getElementById("reg-chofer-unidad").value.trim();
+            const placa = document.getElementById("reg-chofer-placa").value.trim().toUpperCase();
+            const vehiculo = document.getElementById("reg-chofer-vehiculo").value.trim();
+            const clave = document.getElementById("reg-chofer-clave").value.trim();
+            const err = document.getElementById("reg-chofer-error");
+            const btn = document.getElementById("btn-reg-chofer");
+
+            if (!nombre || !unidad || !placa || !vehiculo || !clave) {
+                err.textContent = "Completa todos los campos para registrarte.";
+                return;
+            }
+
+            err.textContent = "Guardando chofer...";
+            btn.disabled = true;
+
+            const nuevoChofer = {
+                accion: "registrar_chofer",
+                telefono: tel,
+                nombre: nombre,
+                unidad: unidad,
+                placa: placa,
+                vehiculo: vehiculo,
+                clave: clave,
+                estado: "LIBRE"
+            };
+
+            try {
+                const resp = await fetch(APPS_SCRIPT_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(nuevoChofer)
+                });
+                const data = await resp.json();
+                if (!data.ok) {
+                    err.textContent = data.error || "No se pudo registrar.";
+                    return;
+                }
+
+                if (document.getElementById("chofer-recordarme").checked) {
+                    localStorage.setItem("taxi_chofer_sesion", JSON.stringify({ telefono: tel, recordar: true }));
+                }
+
+                err.textContent = "";
+                entrarACarreras(nuevoChofer);
+            } catch (e) {
+                console.error(e);
+                err.textContent = "Error al guardar chofer.";
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function entrarACarreras(chofer) {
+            choferActual = chofer;
+            document.getElementById("lbl-chofer-nombre").textContent = chofer.nombre || "Chofer";
+            document.getElementById("lbl-chofer-unidad").textContent =
+                "Unidad " + (chofer.unidad || "--") + " · " + (chofer.vehiculo || "") + " · " + (chofer.placa || "--");
+
+            const estInicial = (chofer.estado || "LIBRE").toUpperCase() === "OCUPADO" ? "OCUPADO" : "LIBRE";
+            actualizarBadgeEstado(estInicial);
+            cambiarVista("vista-carreras");
+            cargarCarreras();
+
+            if (intervaloPolling) clearInterval(intervaloPolling);
+            intervaloPolling = setInterval(cargarCarreras, 6000);
+        }
+
+        function cerrarSesionChofer() {
+            if (intervaloPolling) clearInterval(intervaloPolling);
+            choferActual = null;
+            carreraEnCurso = null;
+            localStorage.removeItem("taxi_chofer_sesion");
+            cambiarVista("vista-login");
+        }
+
+        function actualizarBadgeEstado(estado) {
+            const pill = document.getElementById("pill-estado-chofer");
+            const est = (estado || "LIBRE").toUpperCase();
+
+            // Rojo cuando está OCUPADO, Verde cuando está LIBRE
+            if (est === "OCUPADO") {
+                pill.textContent = "OCUPADO";
+                pill.className = "pill-estado pill-ocupado";
+            } else {
+                pill.textContent = "LIBRE";
+                pill.className = "pill-estado pill-libre";
+            }
+        }
+
+        function mostrarCarreraEnCurso(carrera) {
+            carreraEnCurso = carrera;
+            document.getElementById("activa-cliente").textContent =
+                "Carrera #" + carrera.id + " · " + (carrera.cliente || "Cliente") + (carrera.telefono ? " (" + carrera.telefono + ")" : "");
+            document.getElementById("activa-ubicacion").textContent =
+                "📍 Recogida: " + (carrera.ubicacion || "");
+            document.getElementById("btn-finalizar-carrera").disabled = false;
+            document.getElementById("carrera-activa-box").classList.add("visible");
+        }
+
+        function ocultarCarreraEnCurso() {
+            carreraEnCurso = null;
+            document.getElementById("carrera-activa-box").classList.remove("visible");
+        }
+
+        async function cargarCarreras() {
+            if (!choferActual) return;
+            const cont = document.getElementById("lista-carreras");
+
+            try {
+                const url = APPS_SCRIPT_URL +
+                    "?accion=carreras_para_chofer" +
+                    "&unidad=" + encodeURIComponent(choferActual.unidad || "") +
+                    "&telefono=" + encodeURIComponent(choferActual.telefono || "");
+
+                const resp = await fetch(url);
+                const data = await resp.json();
+
+                if (!data.ok) {
+                    cont.innerHTML = '<div class="vacio-box">No se pudieron cargar las carreras asignadas.</div>';
+                    return;
+                }
+
+                const carreras = data.carreras || [];
+                if (carreras.length === 0) {
+                    cont.innerHTML = '<div class="vacio-box">No tienes carreras asignadas por central en este momento.</div>';
+                    return;
+                }
+
+                cont.innerHTML = "";
+                carreras.forEach(function(c) {
+                    const card = document.createElement("div");
+                    card.className = "carrera-card";
+                    card.dataset.id = c.id;
+                    card.dataset.cliente = c.cliente || "Cliente";
+                    card.dataset.telefono = c.telefono || "";
+                    card.dataset.ubicacion = c.ubicacion || "";
+                    card.innerHTML = `
+                        <div class="carrera-top">
+                            <span>Carrera #${c.id} · Unidad ${c.unidad_asignada || choferActual.unidad}</span>
+                            <span>ASIGNADA</span>
+                        </div>
+                        <div class="carrera-cliente">${c.cliente || "Cliente"} · ${c.telefono || ""}</div>
+                        <div class="carrera-ubicacion">📍 <strong>Recogida:</strong> ${c.ubicacion || ""}</div>
+                        <div class="acciones-carrera">
+                            <button type="button" class="btn-aceptar" onclick="responderCarrera('${c.id}', true, this)">✅ ACEPTAR</button>
+                            <button type="button" class="btn-rechazar" onclick="responderCarrera('${c.id}', false, this)">✖ NO ACEPTAR</button>
+                        </div>
+                    `;
+                    cont.appendChild(card);
+                });
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function responderCarrera(carreraId, acepta, btnPulsado) {
+            if (!choferActual) return;
+            const aviso = document.getElementById("aviso-central");
+            const card = btnPulsado.closest(".carrera-card");
+            const datosCarrera = {
+                id: carreraId,
+                cliente: card.dataset.cliente,
+                telefono: card.dataset.telefono,
+                ubicacion: card.dataset.ubicacion
+            };
+
+            card.querySelectorAll("button").forEach(function(b) { b.disabled = true; });
+            aviso.textContent = acepta
+                ? "Aceptando carrera y marcando OCUPADO (rojo)..."
+                : "Rechazando carrera y marcando LIBRE (verde)...";
+
+            try {
+                const resp = await fetch(APPS_SCRIPT_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({
+                        accion: "responder_carrera",
+                        carrera_id: carreraId,
+                        acepta: acepta,
+                        telefono_chofer: choferActual.telefono,
+                        unidad: choferActual.unidad,
+                        nombre_chofer: choferActual.nombre,
+                        vehiculo: choferActual.vehiculo,
+                        placa: choferActual.placa
+                    })
+                });
+                const data = await resp.json();
+
+                if (data.ok) {
+                    if (acepta) {
+                        choferActual.estado = "OCUPADO";
+                        actualizarBadgeEstado("OCUPADO");
+                        mostrarCarreraEnCurso(datosCarrera);
+                        aviso.textContent = "🔴 Carrera #" + carreraId + " ACEPTADA. Estado: OCUPADO (rojo).";
+                    } else {
+                        choferActual.estado = "LIBRE";
+                        actualizarBadgeEstado("LIBRE");
+                        aviso.textContent = "🟢 Carrera #" + carreraId + " NO ACEPTADA. Estado: LIBRE (verde).";
+                    }
+                    cargarCarreras();
+                } else {
+                    aviso.textContent = data.error || "No se pudo enviar la respuesta.";
+                    card.querySelectorAll("button").forEach(function(b) { b.disabled = false; });
+                }
+            } catch (e) {
+                console.error(e);
+                aviso.textContent = "Error de conexión con el servidor.";
+                card.querySelectorAll("button").forEach(function(b) { b.disabled = false; });
+            }
+        }
+
+        async function finalizarCarreraActual() {
+            if (!choferActual || !carreraEnCurso) return;
+            const btnFin = document.getElementById("btn-finalizar-carrera");
+            const aviso = document.getElementById("aviso-central");
+            const idActual = carreraEnCurso.id;
+
+            btnFin.disabled = true;
+            aviso.textContent = "Finalizando carrera y marcando LIBRE (verde)...";
+
+            try {
+                const resp = await fetch(APPS_SCRIPT_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({
+                        accion: "finalizar_carrera",
+                        carrera_id: idActual,
+                        telefono_chofer: choferActual.telefono,
+                        unidad: choferActual.unidad
+                    })
+                });
+                const data = await resp.json();
+
+                if (data.ok) {
+                    choferActual.estado = "LIBRE";
+                    actualizarBadgeEstado("LIBRE");
+                    ocultarCarreraEnCurso();
+                    aviso.textContent = "🟢 Carrera #" + idActual + " FINALIZADA. Estado actualizado a LIBRE (verde).";
+                    cargarCarreras();
+                } else {
+                    aviso.textContent = data.error || "No se pudo finalizar la carrera.";
+                    btnFin.disabled = false;
+                }
+            } catch (e) {
+                console.error(e);
+                aviso.textContent = "Error de conexión al finalizar carrera.";
+                btnFin.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

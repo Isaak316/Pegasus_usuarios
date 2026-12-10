@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Taxi Cliente - Google Sheets</title>
+    <title>Solicitud Taxis - Pegasus Web</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -256,7 +256,6 @@
             pointer-events: none;
         }
 
-        /* Notificación: Unidad avanzando */
         #taxi-en-camino-card {
             display: none;
             position: absolute;
@@ -328,7 +327,6 @@
             letter-spacing: 0.5px;
         }
 
-        /* Tarjeta de Calificación al finalizar carrera */
         #calificacion-card {
             display: none;
             background-color: #ffffff;
@@ -545,7 +543,6 @@
         </div>
 
         <div id="controls-panel">
-            <!-- Notificación de calificación al finalizar la carrera -->
             <div id="calificacion-card">
                 <p class="calif-titulo">🏁 Carrera finalizada — Califica tu servicio</p>
                 <p class="calif-sub">Elige solo una opción y cuéntanos el motivo:</p>
@@ -582,7 +579,7 @@
             <div id="bloque-solicitud-normal">
                 <div class="input-group">
                     <label for="pickup-address">Ubicación de recogida o referencia</label>
-                    <input type="text" id="pickup-address" placeholder="Ej: Av. Principal y Secundaria">
+                    <input type="text" id="pickup-address" placeholder="Ej: Av. Principal y Secundaria" oninput="alEditarDireccionManual()">
                     <button type="button" id="current-location-btn" onclick="obtenerUbicacionGPS()">📍 Utilizar mi ubicación actual</button>
                 </div>
                 <button type="button" id="request-btn" onclick="solicitarTaxi()">SOLICITAR TAXI</button>
@@ -597,6 +594,8 @@
         let carreraActivaId = null;
         let calificacionElegida = "";
         let timerSeguimiento = null;
+        let latitudActual = "";
+        let longitudActual = "";
 
         function cambiarVista(idVista) {
             document.querySelectorAll(".vista").forEach(function(v) {
@@ -736,6 +735,8 @@
             const inputDir = document.getElementById("pickup-address");
             if (!inputDir.value && cliente.direccion) {
                 inputDir.value = cliente.direccion;
+                latitudActual = "";
+                longitudActual = "";
             }
             cambiarVista("vista-solicitud");
         }
@@ -744,6 +745,8 @@
             detenerSeguimiento();
             clienteActual = null;
             carreraActivaId = null;
+            latitudActual = "";
+            longitudActual = "";
             localStorage.removeItem("taxi_cliente_sesion");
             ocultarNotificacionTaxi();
             ocultarCalificacion();
@@ -751,6 +754,18 @@
             document.getElementById("request-btn").disabled = false;
             document.getElementById("request-btn").textContent = "SOLICITAR TAXI";
             cambiarVista("vista-login");
+        }
+
+        function alEditarDireccionManual() {
+            const val = document.getElementById("pickup-address").value.trim();
+            const match = val.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+            if (match) {
+                latitudActual = match[1];
+                longitudActual = match[2];
+            } else {
+                latitudActual = "";
+                longitudActual = "";
+            }
         }
 
         function obtenerUbicacionGPS() {
@@ -763,12 +778,17 @@
                     function(position) {
                         const lat = position.coords.latitude.toFixed(6);
                         const lon = position.coords.longitude.toFixed(6);
+                        latitudActual = lat;
+                        longitudActual = lon;
                         inputDir.value = "GPS: " + lat + ", " + lon;
                         status.textContent = "Ubicación actual colocada.";
                     },
                     function() {
+                        latitudActual = "";
+                        longitudActual = "";
                         status.textContent = "No se pudo obtener la ubicación actual. Escríbela manualmente.";
-                    }
+                    },
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
                 );
             } else {
                 status.textContent = "Tu navegador no soporta ubicación GPS.";
@@ -824,6 +844,7 @@
                 return;
             }
 
+            alEditarDireccionManual();
             detenerSeguimiento();
             ocultarNotificacionTaxi();
             ocultarCalificacion();
@@ -843,7 +864,9 @@
                         accion: "solicitar_taxi",
                         telefono: clienteActual ? clienteActual.telefono : "",
                         cliente: nombre,
-                        ubicacion: direccion
+                        ubicacion: direccion,
+                        lat: latitudActual,
+                        lng: longitudActual
                     })
                 });
                 const data = JSON.parse(await resp.text());
@@ -901,7 +924,6 @@
             document.getElementById("calificacion-card").classList.remove("visible");
         }
 
-        // Selección excluyente: solo una opción queda marcada
         function seleccionarCalificacion(botonPulsado) {
             document.querySelectorAll(".btn-opcion-calif").forEach(function(b) {
                 b.classList.remove("seleccionada");

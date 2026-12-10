@@ -201,7 +201,6 @@
             letter-spacing: 0.4px;
         }
 
-        /* Rojo = OCUPADO | Verde = LIBRE */
         .pill-ocupado {
             background-color: #dc2626;
             color: #ffffff;
@@ -245,7 +244,6 @@
             cursor: pointer;
         }
 
-        /* Tarjeta de carrera en curso (cuando aceptó y está OCUPADO) */
         #carrera-activa-box {
             display: none;
             background-color: #fff1f2;
@@ -270,6 +268,25 @@
             border-radius: 999px;
             margin-bottom: 8px;
             text-transform: uppercase;
+        }
+
+        .btn-maps {
+            display: inline-block;
+            width: 100%;
+            box-sizing: border-box;
+            text-align: center;
+            padding: 13px;
+            font-size: 15px;
+            font-weight: 800;
+            color: #ffffff;
+            background-color: #1d4ed8;
+            border-radius: 10px;
+            text-decoration: none;
+            margin-top: 8px;
+        }
+
+        .btn-maps.oculto {
+            display: none;
         }
 
         .btn-finalizar {
@@ -327,6 +344,7 @@
             border-radius: 8px;
             margin: 10px 0 14px 0;
             border: 1px solid #e2e8f0;
+            word-break: break-word;
         }
 
         .acciones-carrera {
@@ -465,11 +483,13 @@
             </div>
         </header>
 
-        <!-- Tarjeta cuando el chofer aceptó una carrera y está OCUPADO (rojo) -->
         <div id="carrera-activa-box">
             <span class="activa-badge">🔴 Carrera en curso · Ocupado</span>
             <div id="activa-cliente" class="carrera-cliente">Cliente</div>
             <div id="activa-ubicacion" class="carrera-ubicacion">📍 Recogida: -</div>
+            <a id="btn-abrir-maps-activa" class="btn-maps oculto" href="#" target="_blank" rel="noopener noreferrer">
+                🗺️ Abrir ubicación en Google Maps
+            </a>
             <button type="button" id="btn-finalizar-carrera" class="btn-finalizar" onclick="finalizarCarreraActual()">
                 🏁 FINALIZAR CARRERA (PONER LIBRE)
             </button>
@@ -492,6 +512,42 @@
         let choferActual = null;
         let carreraEnCurso = null;
         let intervaloPolling = null;
+
+        function construirUrlGoogleMaps(lat, lng, ubicacionTexto) {
+            const latNum = parseFloat(String(lat || "").replace(",", ".").trim());
+            const lngNum = parseFloat(String(lng || "").replace(",", ".").trim());
+
+            if (!isNaN(latNum) && !isNaN(lngNum)) {
+                return {
+                    url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(latNum + "," + lngNum)}`,
+                    esCoordenada: true,
+                    coordsTxt: `${latNum.toFixed(6)}, ${lngNum.toFixed(6)}`
+                };
+            }
+
+            if (ubicacionTexto) {
+                const match = String(ubicacionTexto).match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+                if (match) {
+                    const coord = `${match[1]},${match[2]}`;
+                    return {
+                        url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coord)}`,
+                        esCoordenada: true,
+                        coordsTxt: coord
+                    };
+                }
+
+                const dirLimpia = String(ubicacionTexto).replace(/^GPS:\s*/i, "").trim();
+                if (dirLimpia) {
+                    return {
+                        url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dirLimpia)}`,
+                        esCoordenada: false,
+                        coordsTxt: ""
+                    };
+                }
+            }
+
+            return { url: "", esCoordenada: false, coordsTxt: "" };
+        }
 
         window.onload = async function() {
             const sesion = localStorage.getItem("taxi_chofer_sesion");
@@ -652,7 +708,6 @@
             const pill = document.getElementById("pill-estado-chofer");
             const est = (estado || "LIBRE").toUpperCase();
 
-            // Rojo cuando está OCUPADO, Verde cuando está LIBRE
             if (est === "OCUPADO") {
                 pill.textContent = "OCUPADO";
                 pill.className = "pill-estado pill-ocupado";
@@ -662,18 +717,38 @@
             }
         }
 
-        function mostrarCarreraEnCurso(carrera) {
+        function mostrarCarreraEnCurso(carrera, infoMaps) {
             carreraEnCurso = carrera;
             document.getElementById("activa-cliente").textContent =
                 "Carrera #" + carrera.id + " · " + (carrera.cliente || "Cliente") + (carrera.telefono ? " (" + carrera.telefono + ")" : "");
-            document.getElementById("activa-ubicacion").textContent =
-                "📍 Recogida: " + (carrera.ubicacion || "");
+
+            let textoUbic = "📍 Recogida: " + (carrera.ubicacion || "");
+            if (infoMaps && infoMaps.esCoordenada && infoMaps.coordsTxt) {
+                textoUbic += " · Coordenadas: " + infoMaps.coordsTxt;
+            }
+            document.getElementById("activa-ubicacion").textContent = textoUbic;
+
+            const btnMaps = document.getElementById("btn-abrir-maps-activa");
+            if (infoMaps && infoMaps.url) {
+                btnMaps.href = infoMaps.url;
+                btnMaps.textContent = infoMaps.esCoordenada
+                    ? "🗺️ Abrir coordenadas en Google Maps"
+                    : "🗺️ Buscar dirección en Google Maps";
+                btnMaps.classList.remove("oculto");
+            } else {
+                btnMaps.removeAttribute("href");
+                btnMaps.classList.add("oculto");
+            }
+
             document.getElementById("btn-finalizar-carrera").disabled = false;
             document.getElementById("carrera-activa-box").classList.add("visible");
         }
 
         function ocultarCarreraEnCurso() {
             carreraEnCurso = null;
+            const btnMaps = document.getElementById("btn-abrir-maps-activa");
+            btnMaps.removeAttribute("href");
+            btnMaps.classList.add("oculto");
             document.getElementById("carrera-activa-box").classList.remove("visible");
         }
 
@@ -709,13 +784,24 @@
                     card.dataset.cliente = c.cliente || "Cliente";
                     card.dataset.telefono = c.telefono || "";
                     card.dataset.ubicacion = c.ubicacion || "";
+                    card.dataset.lat = c.lat !== undefined ? c.lat : "";
+                    card.dataset.lng = c.lng !== undefined ? c.lng : "";
+
+                    const infoMaps = construirUrlGoogleMaps(c.lat, c.lng, c.ubicacion);
+                    const detalleCoords = infoMaps.esCoordenada
+                        ? `<div style="font-size:12px;color:#0f766e;margin-top:4px;font-weight:600;">🌐 Coordenadas: ${infoMaps.coordsTxt}</div>`
+                        : `<div style="font-size:12px;color:#64748b;margin-top:4px;">✍️ Ubicación manual</div>`;
+
                     card.innerHTML = `
                         <div class="carrera-top">
                             <span>Carrera #${c.id} · Unidad ${c.unidad_asignada || choferActual.unidad}</span>
                             <span>ASIGNADA</span>
                         </div>
                         <div class="carrera-cliente">${c.cliente || "Cliente"} · ${c.telefono || ""}</div>
-                        <div class="carrera-ubicacion">📍 <strong>Recogida:</strong> ${c.ubicacion || ""}</div>
+                        <div class="carrera-ubicacion">
+                            📍 <strong>Recogida:</strong> ${c.ubicacion || ""}
+                            ${detalleCoords}
+                        </div>
                         <div class="acciones-carrera">
                             <button type="button" class="btn-aceptar" onclick="responderCarrera('${c.id}', true, this)">✅ ACEPTAR</button>
                             <button type="button" class="btn-rechazar" onclick="responderCarrera('${c.id}', false, this)">✖ NO ACEPTAR</button>
@@ -736,8 +822,17 @@
                 id: carreraId,
                 cliente: card.dataset.cliente,
                 telefono: card.dataset.telefono,
-                ubicacion: card.dataset.ubicacion
+                ubicacion: card.dataset.ubicacion,
+                lat: card.dataset.lat,
+                lng: card.dataset.lng
             };
+
+            const infoMaps = acepta ? construirUrlGoogleMaps(datosCarrera.lat, datosCarrera.lng, datosCarrera.ubicacion) : null;
+
+            // Abrir Google Maps inmediatamente en el clic del chofer para evitar bloqueo de pop-ups
+            if (acepta && infoMaps && infoMaps.url) {
+                window.open(infoMaps.url, "_blank", "noopener,noreferrer");
+            }
 
             card.querySelectorAll("button").forEach(function(b) { b.disabled = true; });
             aviso.textContent = acepta
@@ -765,7 +860,7 @@
                     if (acepta) {
                         choferActual.estado = "OCUPADO";
                         actualizarBadgeEstado("OCUPADO");
-                        mostrarCarreraEnCurso(datosCarrera);
+                        mostrarCarreraEnCurso(datosCarrera, infoMaps);
                         aviso.textContent = "🔴 Carrera #" + carreraId + " ACEPTADA. Estado: OCUPADO (rojo).";
                     } else {
                         choferActual.estado = "LIBRE";

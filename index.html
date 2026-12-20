@@ -415,4 +415,735 @@
             font-size: 12px;
             color: #64748b;
             margin-top: 4px;
-            min-height:
+            min-height: 16px;
+        }
+
+        #request-btn {
+            width: 100%;
+            padding: 16px;
+            font-size: 18px;
+            font-weight: 700;
+            color: #1e293b;
+            background-color: #facc15;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+
+        #request-btn:disabled {
+            background-color: #cbd5e1;
+            color: #64748b;
+        }
+
+        #status-message {
+            text-align: center;
+            font-size: 14px;
+            margin-top: 10px;
+            color: #475569;
+            min-height: 1.2em;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="vista-login" class="vista activa">
+        <div class="card-box">
+            <h1>Iniciar Sesión</h1>
+            <p class="subtitulo-form">Ingresa tu número de teléfono para continuar</p>
+
+            <div class="input-group">
+                <label for="login-telefono">Número de Teléfono</label>
+                <input type="tel" id="login-telefono" placeholder="Ej: 0991112223">
+            </div>
+
+            <div class="input-group">
+                <label for="login-clave">Contraseña / Clave</label>
+                <input type="password" id="login-clave" placeholder="Ingresa tu clave">
+            </div>
+
+            <div class="remember-group">
+                <input type="checkbox" id="recordarme" checked>
+                <label for="recordarme">Recordarme en este equipo</label>
+            </div>
+
+            <button type="button" id="btn-continuar-login" class="btn-primary" onclick="validarYEntrar()">CONTINUAR</button>
+            <div id="login-error" class="mensaje-error"></div>
+        </div>
+    </div>
+
+    <div id="vista-registro" class="vista">
+        <div class="card-box">
+            <h1>Crear Cuenta</h1>
+            <p class="subtitulo-form">Completa tus datos para solicitar unidades</p>
+
+            <div class="aviso-no-registrado">
+                Este número de teléfono aún no está registrado. Completa tu información para guardarla.
+            </div>
+
+            <div class="input-group">
+                <label for="reg-telefono">Teléfono</label>
+                <input type="tel" id="reg-telefono" readonly>
+            </div>
+
+            <div class="fila-doble">
+                <div class="input-group">
+                    <label for="reg-nombres">Nombres</label>
+                    <input type="text" id="reg-nombres" placeholder="Ej: Carlos">
+                </div>
+                <div class="input-group">
+                    <label for="reg-apellidos">Apellidos</label>
+                    <input type="text" id="reg-apellidos" placeholder="Ej: Pérez">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="reg-direccion">Dirección de domicilio</label>
+                <input type="text" id="reg-direccion" placeholder="Calle principal y # de casa">
+            </div>
+
+            <div class="input-group">
+                <label for="reg-referencia">Referencia de ubicación</label>
+                <input type="text" id="reg-referencia" placeholder="Ej: Frente a la tienda">
+            </div>
+
+            <div class="input-group">
+                <label for="reg-clave">Crea tu clave</label>
+                <input type="password" id="reg-clave" placeholder="Mínimo 4 caracteres">
+            </div>
+
+            <button type="button" id="btn-guardar-registro" class="btn-primary" onclick="guardarRegistro()">REGISTRARME Y CONTINUAR</button>
+            <button type="button" class="btn-secundario" onclick="volverALogin()">← Volver</button>
+            <div id="registro-error" class="mensaje-error"></div>
+        </div>
+    </div>
+
+    <div id="vista-solicitud" class="vista">
+        <header>
+            <div class="usuario-header">
+                <span>Pedir Taxi</span>
+                <span id="cabecera-cliente" class="usuario-nombre-sub">Cliente</span>
+            </div>
+            <button type="button" id="logout-btn" onclick="cerrarSesion()">Salir</button>
+        </header>
+
+        <div id="map-container">
+            <div id="taxi-en-camino-card">
+                <span class="notificacion-badge">🚕 Carrera aceptada · Unidad avanzando</span>
+                <p class="notificacion-titulo">¡Tu unidad está avanzando hacia ti!</p>
+                <p class="notificacion-sub" id="texto-unidad-avanzando">El chofer aceptó tu solicitud y va en camino.</p>
+                <div class="datos-vehiculo-grid">
+                    <div class="dato-item">
+                        <strong>Chofer</strong>
+                        <span id="dato-chofer">-</span>
+                    </div>
+                    <div class="dato-item">
+                        <strong>Placa</strong>
+                        <span id="dato-placa" class="placa-destacada">-</span>
+                    </div>
+                    <div class="dato-item" style="grid-column: 1 / -1;">
+                        <strong>Vehículo (Marca / Modelo)</strong>
+                        <span id="dato-vehiculo">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mapa-etiqueta-inferior">Toca el mapa o arrastra el pin</div>
+        </div>
+
+        <div id="controls-panel">
+            <div id="calificacion-card">
+                <p class="calif-titulo">🏁 Carrera finalizada — Califica tu servicio</p>
+                <p class="calif-sub">Elige solo una opción y cuéntanos el motivo:</p>
+
+                <div class="opciones-calificacion" id="grupo-opciones-calif">
+                    <button type="button" class="btn-opcion-calif" data-valor="Excelente" onclick="seleccionarCalificacion(this)">
+                        1) Excelente
+                    </button>
+                    <button type="button" class="btn-opcion-calif" data-valor="Bueno" onclick="seleccionarCalificacion(this)">
+                        2) Bueno
+                    </button>
+                    <button type="button" class="btn-opcion-calif" data-valor="Normal" onclick="seleccionarCalificacion(this)">
+                        3) Normal
+                    </button>
+                    <button type="button" class="btn-opcion-calif" data-valor="Malo" onclick="seleccionarCalificacion(this)">
+                        4) Malo
+                    </button>
+                    <button type="button" class="btn-opcion-calif bloquear-opcion" data-valor="Desea bloquear esta unidad" onclick="seleccionarCalificacion(this)">
+                        5) Desea bloquear esta unidad
+                    </button>
+                </div>
+
+                <div class="input-group">
+                    <label for="motivo-calificacion">Explica el porqué de tu elección</label>
+                    <textarea id="motivo-calificacion" placeholder="Escribe aquí el motivo o comentario..."></textarea>
+                </div>
+
+                <button type="button" id="btn-enviar-calificacion" class="btn-primary" onclick="enviarCalificacion()">
+                    ENVIAR CALIFICACIÓN
+                </button>
+                <div id="calif-mensaje" class="mensaje-error"></div>
+            </div>
+
+            <div id="bloque-solicitud-normal">
+                <div class="input-group">
+                    <label for="pickup-address">Ubicación de recogida o referencia</label>
+                    <input type="text" id="pickup-address" placeholder="Ej: Av. Principal y Secundaria o -3.269045, -79.940714" oninput="alEditarDireccionManual()">
+                    <div class="acciones-ubicacion">
+                        <button type="button" id="current-location-btn" onclick="obtenerUbicacionGPS()">📍 Utilizar mi ubicación actual</button>
+                        <a id="maps-preview-link" href="#" target="_blank" rel="noopener noreferrer">🗺️ Ver ruta en Google Maps</a>
+                    </div>
+                    <div id="coord-dms-preview" class="coord-dms-preview"></div>
+                </div>
+                <button type="button" id="request-btn" onclick="solicitarTaxi()">SOLICITAR TAXI</button>
+            </div>
+            <div id="status-message"></div>
+        </div>
+    </div>
+
+    <script>
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzp4oYtr7pbn_A62fVj0eAiIcyDJYeZ0glKhJSL1FkwedBIrtY0-81jkzBKZYZ_gvCv/exec";
+        const LAT_DEFAULT = -3.269045;
+        const LNG_DEFAULT = -79.940714;
+
+        let clienteActual = null;
+        let carreraActivaId = null;
+        let calificacionElegida = "";
+        let timerSeguimiento = null;
+        let latitudActual = "";
+        let longitudActual = "";
+        let ubicacionDmsActual = "";
+        let mapa = null;
+        let marcador = null;
+
+        function cambiarVista(idVista) {
+            document.querySelectorAll(".vista").forEach(function(v) {
+                v.classList.remove("activa");
+            });
+            document.getElementById(idVista).classList.add("activa");
+        }
+
+        function inicializarMapa(lat = LAT_DEFAULT, lng = LNG_DEFAULT) {
+            if (typeof L === "undefined") return;
+
+            const nLat = Number.isFinite(Number(lat)) ? Number(lat) : LAT_DEFAULT;
+            const nLng = Number.isFinite(Number(lng)) ? Number(lng) : LNG_DEFAULT;
+
+            if (!mapa) {
+                mapa = L.map("map-container").setView([nLat, nLng], 16);
+                L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                    maxZoom: 19,
+                    attribution: "&copy; OpenStreetMap"
+                }).addTo(mapa);
+
+                marcador = L.marker([nLat, nLng], { draggable: true }).addTo(mapa);
+                marcador.on("dragend", function() {
+                    const pos = marcador.getLatLng();
+                    setearCoordenadasMapa(pos.lat, pos.lng, false);
+                });
+                mapa.on("click", function(e) {
+                    setearCoordenadasMapa(e.latlng.lat, e.latlng.lng, true);
+                });
+            } else {
+                mapa.setView([nLat, nLng], 16);
+                marcador.setLatLng([nLat, nLng]);
+            }
+
+            setTimeout(function() {
+                if (mapa) mapa.invalidateSize();
+            }, 150);
+        }
+
+        function setearCoordenadasMapa(lat, lng, moverPin = true) {
+            const nLat = Number(lat);
+            const nLng = Number(lng);
+            if (!Number.isFinite(nLat) || !Number.isFinite(nLng)) return;
+
+            const latF = nLat.toFixed(6);
+            const lngF = nLng.toFixed(6);
+            latitudActual = latF;
+            longitudActual = lngF;
+
+            document.getElementById("pickup-address").value = `${latF}, ${lngF}`;
+
+            if (mapa && marcador) {
+                if (moverPin) marcador.setLatLng([nLat, nLng]);
+                mapa.panTo([nLat, nLng]);
+            }
+            actualizarVistaPreviaMapa();
+        }
+
+        function convertirADMS(lat, lng) {
+            const nLat = Number(lat);
+            const nLng = Number(lng);
+            if (!Number.isFinite(nLat) || !Number.isFinite(nLng)) return "";
+
+            const formatear = (valor, pos, neg) => {
+                const hem = valor >= 0 ? pos : neg;
+                const abs = Math.abs(valor);
+                const grados = Math.floor(abs);
+                const minFloat = (abs - grados) * 60;
+                const minutos = Math.floor(minFloat);
+                const segundos = ((minFloat - minutos) * 60).toFixed(1).padStart(4, "0");
+                return `${grados}°${String(minutos).padStart(2, "0")}'${segundos}"${hem}`;
+            };
+
+            return `${formatear(nLat, "N", "S")} ${formatear(nLng, "E", "W")}`;
+        }
+
+        function parsearDmsParte(texto) {
+            const match = String(texto || "").trim().match(/(\d+)[°º]\s*(\d+)['’]\s*(\d+(?:\.\d+)?)["”]?\s*([NSEW])/i);
+            if (!match) return null;
+            const deg = parseFloat(match[1]);
+            const min = parseFloat(match[2]);
+            const sec = parseFloat(match[3]);
+            const hemi = match[4].toUpperCase();
+            let val = deg + (min / 60) + (sec / 3600);
+            if (hemi === "S" || hemi === "W") val = -val;
+            return val;
+        }
+
+        function construirUrlGoogleMaps(lat, lng) {
+            const nLat = Number(lat);
+            const nLng = Number(lng);
+            if (!Number.isFinite(nLat) || !Number.isFinite(nLng)) return "";
+            return `https://www.google.com/maps/dir/?api=1&destination=${nLat.toFixed(6)},${nLng.toFixed(6)}&travelmode=driving`;
+        }
+
+        function actualizarVistaPreviaMapa() {
+            const link = document.getElementById("maps-preview-link");
+            const dmsDiv = document.getElementById("coord-dms-preview");
+            const nLat = Number(latitudActual);
+            const nLng = Number(longitudActual);
+
+            if (Number.isFinite(nLat) && Number.isFinite(nLng) && latitudActual !== "" && longitudActual !== "") {
+                ubicacionDmsActual = convertirADMS(nLat, nLng);
+                link.href = construirUrlGoogleMaps(nLat, nLng);
+                link.style.display = "inline-block";
+                dmsDiv.textContent = `Dec: ${nLat.toFixed(6)}, ${nLng.toFixed(6)} · DMS: ${ubicacionDmsActual}`;
+            } else {
+                ubicacionDmsActual = "";
+                link.href = "#";
+                link.style.display = "none";
+                dmsDiv.textContent = "";
+            }
+        }
+
+        async function validarYEntrar() {
+            const telefono = document.getElementById("login-telefono").value.trim();
+            const clave = document.getElementById("login-clave").value.trim();
+            const recordar = document.getElementById("recordarme").checked;
+            const errorDiv = document.getElementById("login-error");
+            const btn = document.getElementById("btn-continuar-login");
+
+            if (!telefono) {
+                errorDiv.textContent = "Ingresa tu número de teléfono.";
+                return;
+            }
+
+            errorDiv.textContent = "Consultando servidor...";
+            btn.disabled = true;
+            btn.textContent = "VALIDANDO...";
+
+            try {
+                const url = APPS_SCRIPT_URL + "?accion=validar_cliente&telefono=" + encodeURIComponent(telefono);
+                const resp = await fetch(url);
+                const data = JSON.parse(await resp.text());
+
+                if (!data.ok) {
+                    errorDiv.textContent = data.error || "Error devuelto por el script.";
+                    return;
+                }
+
+                if (data.existe && data.cliente) {
+                    if (recordar) {
+                        localStorage.setItem("taxi_cliente_sesion", JSON.stringify({
+                            telefono: telefono,
+                            recordar: true
+                        }));
+                    } else {
+                        localStorage.removeItem("taxi_cliente_sesion");
+                    }
+                    errorDiv.textContent = "";
+                    entrarASolicitud(data.cliente);
+                } else {
+                    errorDiv.textContent = "";
+                    document.getElementById("reg-telefono").value = telefono;
+                    document.getElementById("reg-nombres").value = "";
+                    document.getElementById("reg-apellidos").value = "";
+                    document.getElementById("reg-direccion").value = "";
+                    document.getElementById("reg-referencia").value = "";
+                    document.getElementById("reg-clave").value = clave;
+                    document.getElementById("registro-error").textContent = "";
+                    cambiarVista("vista-registro");
+                }
+            } catch (err) {
+                console.error("Error en validarYEntrar:", err);
+                errorDiv.textContent = "No se pudo conectar con Google Apps Script. Revisa permisos o conexión.";
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "CONTINUAR";
+            }
+        }
+
+        async function guardarRegistro() {
+            const telefono = document.getElementById("reg-telefono").value.trim();
+            const nombres = document.getElementById("reg-nombres").value.trim();
+            const apellidos = document.getElementById("reg-apellidos").value.trim();
+            const direccion = document.getElementById("reg-direccion").value.trim();
+            const referencia = document.getElementById("reg-referencia").value.trim();
+            const clave = document.getElementById("reg-clave").value.trim();
+            const errorReg = document.getElementById("registro-error");
+            const btn = document.getElementById("btn-guardar-registro");
+
+            if (!nombres || !apellidos || !direccion || !referencia || !clave) {
+                errorReg.textContent = "Completa todos los campos.";
+                return;
+            }
+
+            errorReg.textContent = "Guardando en Google Sheets...";
+            btn.disabled = true;
+            btn.textContent = "GUARDANDO...";
+
+            const nuevoCliente = {
+                accion: "registrar_cliente",
+                telefono: telefono,
+                nombres: nombres,
+                apellidos: apellidos,
+                direccion: direccion,
+                referencia: referencia,
+                clave: clave
+            };
+
+            try {
+                const resp = await fetch(APPS_SCRIPT_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(nuevoCliente)
+                });
+                const data = JSON.parse(await resp.text());
+
+                if (!data.ok) {
+                    errorReg.textContent = data.error || "No se pudo guardar.";
+                    return;
+                }
+
+                if (document.getElementById("recordarme").checked) {
+                    localStorage.setItem("taxi_cliente_sesion", JSON.stringify({
+                        telefono: telefono,
+                        recordar: true
+                    }));
+                }
+
+                errorReg.textContent = "";
+                entrarASolicitud(nuevoCliente);
+            } catch (err) {
+                console.error("Error en guardarRegistro:", err);
+                errorReg.textContent = "Error al guardar el registro.";
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "REGISTRARME Y CONTINUAR";
+            }
+        }
+
+        function volverALogin() {
+            document.getElementById("login-error").textContent = "";
+            cambiarVista("vista-login");
+        }
+
+        function entrarASolicitud(cliente) {
+            clienteActual = cliente;
+            const nombre = ((cliente.nombres || "") + " " + (cliente.apellidos || "")).trim() || "Cliente";
+            document.getElementById("cabecera-cliente").textContent = nombre + " · " + cliente.telefono;
+            const inputDir = document.getElementById("pickup-address");
+            if (!inputDir.value && cliente.direccion) {
+                inputDir.value = cliente.direccion;
+                latitudActual = "";
+                longitudActual = "";
+                actualizarVistaPreviaMapa();
+            }
+            cambiarVista("vista-solicitud");
+            inicializarMapa(latitudActual || LAT_DEFAULT, longitudActual || LNG_DEFAULT);
+        }
+
+        function cerrarSesion() {
+            detenerSeguimiento();
+            clienteActual = null;
+            carreraActivaId = null;
+            latitudActual = "";
+            longitudActual = "";
+            ubicacionDmsActual = "";
+            actualizarVistaPreviaMapa();
+            localStorage.removeItem("taxi_cliente_sesion");
+            ocultarNotificacionTaxi();
+            ocultarCalificacion();
+            document.getElementById("bloque-solicitud-normal").style.display = "block";
+            document.getElementById("request-btn").disabled = false;
+            document.getElementById("request-btn").textContent = "SOLICITAR TAXI";
+            cambiarVista("vista-login");
+        }
+
+        function alEditarDireccionManual() {
+            const val = document.getElementById("pickup-address").value.replace(/^GPS:\s*/i, "").trim();
+
+            const matchDec = val.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+            if (matchDec) {
+                const latDec = Number(matchDec[1]);
+                const lngDec = Number(matchDec[2]);
+                if (Number.isFinite(latDec) && Number.isFinite(lngDec)) {
+                    latitudActual = latDec.toFixed(6);
+                    longitudActual = lngDec.toFixed(6);
+                    if (mapa && marcador) {
+                        marcador.setLatLng([latDec, lngDec]);
+                        mapa.panTo([latDec, lngDec]);
+                    }
+                    actualizarVistaPreviaMapa();
+                    return;
+                }
+            }
+
+            const partesDms = val.match(/(\d+[°º]\s*\d+['’]\s*\d+(?:\.\d+)?["”]?\s*[NS])\s*[,\s]\s*(\d+[°º]\s*\d+['’]\s*\d+(?:\.\d+)?["”]?\s*[EW])/i);
+            if (partesDms) {
+                const latD = parsearDmsParte(partesDms[1]);
+                const lngD = parsearDmsParte(partesDms[2]);
+                if (latD !== null && lngD !== null) {
+                    latitudActual = latD.toFixed(6);
+                    longitudActual = lngD.toFixed(6);
+                    if (mapa && marcador) {
+                        marcador.setLatLng([latD, lngD]);
+                        mapa.panTo([latD, lngD]);
+                    }
+                    actualizarVistaPreviaMapa();
+                    return;
+                }
+            }
+
+            latitudActual = "";
+            longitudActual = "";
+            actualizarVistaPreviaMapa();
+        }
+
+        function obtenerUbicacionGPS() {
+            const status = document.getElementById("status-message");
+
+            if (navigator.geolocation) {
+                status.textContent = "Obteniendo tu ubicación actual...";
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        const lat = position.coords.latitude;
+                        const lon = position.coords.longitude;
+                        inicializarMapa(lat, lon);
+                        setearCoordenadasMapa(lat, lon, true);
+                        status.textContent = "Ubicación actual colocada en el mapa.";
+                    },
+                    function() {
+                        latitudActual = "";
+                        longitudActual = "";
+                        actualizarVistaPreviaMapa();
+                        status.textContent = "No se pudo obtener el GPS. Toca el mapa o escribe la dirección.";
+                    },
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                );
+            } else {
+                status.textContent = "Tu navegador no soporta ubicación GPS.";
+            }
+        }
+
+        function detenerSeguimiento() {
+            if (timerSeguimiento) {
+                clearInterval(timerSeguimiento);
+                timerSeguimiento = null;
+            }
+        }
+
+        function iniciarSeguimientoCarrera(idCarrera) {
+            detenerSeguimiento();
+            carreraActivaId = idCarrera;
+            consultarEstadoCarrera();
+            timerSeguimiento = setInterval(consultarEstadoCarrera, 4000);
+        }
+
+        async function consultarEstadoCarrera() {
+            if (!carreraActivaId) return;
+            try {
+                const url = APPS_SCRIPT_URL + "?accion=estado_carrera&carrera_id=" + encodeURIComponent(carreraActivaId);
+                const resp = await fetch(url);
+                const data = await resp.json();
+
+                if (!data.ok) return;
+
+                const estado = String(data.estado || "").toUpperCase();
+                if (estado === "EN_CAMINO") {
+                    mostrarTaxiEnCamino(data);
+                } else if (estado === "ASIGNADA") {
+                    document.getElementById("status-message").textContent =
+                        "Unidad asignada por central. Esperando confirmación del chofer...";
+                } else if (estado === "FINALIZADA") {
+                    detenerSeguimiento();
+                    ocultarNotificacionTaxi();
+                    mostrarCalificacion();
+                }
+            } catch (e) {
+                console.error("Error consultando estado de carrera:", e);
+            }
+        }
+
+        async function solicitarTaxi() {
+            const btn = document.getElementById("request-btn");
+            const direccion = document.getElementById("pickup-address").value.replace(/^GPS:\s*/i, "").trim();
+            const status = document.getElementById("status-message");
+
+            if (!direccion) {
+                status.textContent = "Ingresa una dirección, toca el mapa o utiliza tu ubicación actual.";
+                return;
+            }
+
+            alEditarDireccionManual();
+            detenerSeguimiento();
+            ocultarNotificacionTaxi();
+            ocultarCalificacion();
+            btn.disabled = true;
+            btn.textContent = "ENVIANDO...";
+            status.textContent = "Registrando solicitud...";
+
+            try {
+                const nombre = clienteActual
+                    ? (((clienteActual.nombres || "") + " " + (clienteActual.apellidos || "")).trim() || "Cliente")
+                    : "Cliente";
+
+                const mapsUrl = construirUrlGoogleMaps(latitudActual, longitudActual);
+
+                const resp = await fetch(APPS_SCRIPT_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({
+                        accion: "solicitar_taxi",
+                        telefono: clienteActual ? clienteActual.telefono : "",
+                        cliente: nombre,
+                        ubicacion: direccion,
+                        lat: latitudActual,
+                        lng: longitudActual,
+                        ubicacion_dms: ubicacionDmsActual,
+                        maps_url: mapsUrl
+                    })
+                });
+                const data = JSON.parse(await resp.text());
+                if (data.ok) {
+                    const idGenerado = data.carrera_id || "";
+                    status.textContent = "✅ Solicitud #" + idGenerado + " enviada. Esperando asignación...";
+                    btn.textContent = "ESPERANDO UNIDAD...";
+                    if (idGenerado !== "") {
+                        iniciarSeguimientoCarrera(idGenerado);
+                    }
+                } else {
+                    status.textContent = data.error || "Error al enviar.";
+                    btn.disabled = false;
+                    btn.textContent = "SOLICITAR TAXI";
+                }
+            } catch (err) {
+                console.error("Error en solicitarTaxi:", err);
+                status.textContent = "Error de conexión.";
+                btn.disabled = false;
+                btn.textContent = "SOLICITAR TAXI";
+            }
+        }
+
+        function mostrarTaxiEnCamino(datosTaxi) {
+            const unidadTxt = datosTaxi.unidad ? (" (Unidad " + datosTaxi.unidad + ")") : "";
+            document.getElementById("texto-unidad-avanzando").textContent =
+                "El chofer aceptó tu carrera" + unidadTxt + " y su unidad está avanzando hacia tu ubicación.";
+            document.getElementById("dato-chofer").textContent = datosTaxi.chofer || "No especificado";
+            document.getElementById("dato-vehiculo").textContent = datosTaxi.vehiculo || "No especificado";
+            document.getElementById("dato-placa").textContent = datosTaxi.placa || "S/N";
+
+            document.getElementById("taxi-en-camino-card").classList.add("visible");
+            document.getElementById("status-message").textContent = "🚕 ¡Tu unidad está avanzando!";
+            document.getElementById("request-btn").textContent = "UNIDAD AVANZANDO";
+        }
+
+        function ocultarNotificacionTaxi() {
+            document.getElementById("taxi-en-camino-card").classList.remove("visible");
+        }
+
+        function mostrarCalificacion() {
+            calificacionElegida = "";
+            document.querySelectorAll(".btn-opcion-calif").forEach(function(b) {
+                b.classList.remove("seleccionada");
+            });
+            document.getElementById("motivo-calificacion").value = "";
+            document.getElementById("calif-mensaje").textContent = "";
+            document.getElementById("btn-enviar-calificacion").disabled = false;
+            document.getElementById("bloque-solicitud-normal").style.display = "none";
+            document.getElementById("calificacion-card").classList.add("visible");
+            document.getElementById("status-message").textContent = "Carrera finalizada. Por favor califica el servicio.";
+        }
+
+        function ocultarCalificacion() {
+            document.getElementById("calificacion-card").classList.remove("visible");
+        }
+
+        function seleccionarCalificacion(botonPulsado) {
+            document.querySelectorAll(".btn-opcion-calif").forEach(function(b) {
+                b.classList.remove("seleccionada");
+            });
+            botonPulsado.classList.add("seleccionada");
+            calificacionElegida = botonPulsado.getAttribute("data-valor") || "";
+            document.getElementById("calif-mensaje").textContent = "";
+        }
+
+        async function enviarCalificacion() {
+            const motivo = document.getElementById("motivo-calificacion").value.trim();
+            const msg = document.getElementById("calif-mensaje");
+            const btn = document.getElementById("btn-enviar-calificacion");
+
+            if (!calificacionElegida) {
+                msg.textContent = "Selecciona una de las 5 opciones.";
+                return;
+            }
+
+            if (!motivo) {
+                msg.textContent = "Escribe el motivo o explicación en el cuadro de texto.";
+                return;
+            }
+
+            btn.disabled = true;
+            msg.style.color = "#475569";
+            msg.textContent = "Enviando calificación...";
+
+            try {
+                const resp = await fetch(APPS_SCRIPT_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({
+                        accion: "guardar_calificacion",
+                        carrera_id: carreraActivaId,
+                        calificacion: calificacionElegida,
+                        motivo: motivo,
+                        bloquear_unidad: calificacionElegida === "Desea bloquear esta unidad"
+                    })
+                });
+                const data = await resp.json();
+
+                if (data.ok) {
+                    ocultarCalificacion();
+                    document.getElementById("bloque-solicitud-normal").style.display = "block";
+                    document.getElementById("request-btn").disabled = false;
+                    document.getElementById("request-btn").textContent = "SOLICITAR TAXI";
+                    document.getElementById("status-message").textContent =
+                        "✅ Gracias por tu calificación (" + calificacionElegida + ").";
+                    carreraActivaId = null;
+                } else {
+                    msg.style.color = "#dc2626";
+                    msg.textContent = data.error || "No se pudo guardar la calificación.";
+                    btn.disabled = false;
+                }
+            } catch (e) {
+                console.error("Error enviando calificación:", e);
+                msg.style.color = "#dc2626";
+                msg.textContent = "Error de conexión al enviar la calificación.";
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -488,7 +488,7 @@
             <div id="activa-cliente" class="carrera-cliente">Cliente</div>
             <div id="activa-ubicacion" class="carrera-ubicacion">📍 Recogida: -</div>
             <a id="btn-abrir-maps-activa" class="btn-maps oculto" href="#" target="_blank" rel="noopener noreferrer">
-                🗺️ Abrir ubicación en Google Maps
+                🗺️ Abrir ubicación en Google Maps (DMS)
             </a>
             <button type="button" id="btn-finalizar-carrera" class="btn-finalizar" onclick="finalizarCarreraActual()">
                 🏁 FINALIZAR CARRERA (PONER LIBRE)
@@ -513,40 +513,93 @@
         let carreraEnCurso = null;
         let intervaloPolling = null;
 
+        function convertirADMS(lat, lng) {
+            const nLat = Number(lat);
+            const nLng = Number(lng);
+            if (!Number.isFinite(nLat) || !Number.isFinite(nLng)) return "";
+
+            const formatear = (valor, pos, neg) => {
+                const hem = valor >= 0 ? pos : neg;
+                const abs = Math.abs(valor);
+                const grados = Math.floor(abs);
+                const minFloat = (abs - grados) * 60;
+                const minutos = Math.floor(minFloat);
+                const segundos = ((minFloat - minutos) * 60).toFixed(1).padStart(4, "0");
+                return `${grados}°${String(minutos).padStart(2, "0")}'${segundos}"${hem}`;
+            };
+
+            return `${formatear(nLat, "N", "S")} ${formatear(nLng, "E", "W")}`;
+        }
+
+        function parsearDmsParte(texto) {
+            const match = String(texto || "").trim().match(/(\d+)[°º]\s*(\d+)['’]\s*(\d+(?:\.\d+)?)["”]?\s*([NSEW])/i);
+            if (!match) return null;
+            const deg = parseFloat(match[1]);
+            const min = parseFloat(match[2]);
+            const sec = parseFloat(match[3]);
+            const hemi = match[4].toUpperCase();
+            let val = deg + (min / 60) + (sec / 3600);
+            if (hemi === "S" || hemi === "W") val = -val;
+            return val;
+        }
+
         function construirUrlGoogleMaps(lat, lng, ubicacionTexto) {
             const latNum = parseFloat(String(lat || "").replace(",", ".").trim());
             const lngNum = parseFloat(String(lng || "").replace(",", ".").trim());
 
-            if (!isNaN(latNum) && !isNaN(lngNum)) {
+            if (Number.isFinite(latNum) && Number.isFinite(lngNum)) {
+                const dms = convertirADMS(latNum, lngNum);
                 return {
-                    url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(latNum + "," + lngNum)}`,
+                    url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dms)}`,
                     esCoordenada: true,
+                    dmsTxt: dms,
                     coordsTxt: `${latNum.toFixed(6)}, ${lngNum.toFixed(6)}`
                 };
             }
 
             if (ubicacionTexto) {
-                const match = String(ubicacionTexto).match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
-                if (match) {
-                    const coord = `${match[1]},${match[2]}`;
+                const textoLimpio = String(ubicacionTexto).replace(/^GPS:\s*/i, "").trim();
+
+                const partesDms = textoLimpio.match(/(\d+[°º]\s*\d+['’]\s*\d+(?:\.\d+)?["”]?\s*[NS])\s*[,\s]\s*(\d+[°º]\s*\d+['’]\s*\d+(?:\.\d+)?["”]?\s*[EW])/i);
+                if (partesDms) {
+                    const latD = parsearDmsParte(partesDms[1]);
+                    const lngD = parsearDmsParte(partesDms[2]);
+                    const dmsNorm = (latD !== null && lngD !== null)
+                        ? convertirADMS(latD, lngD)
+                        : `${partesDms[1].trim()} ${partesDms[2].trim()}`;
+
                     return {
-                        url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coord)}`,
+                        url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dmsNorm)}`,
                         esCoordenada: true,
-                        coordsTxt: coord
+                        dmsTxt: dmsNorm,
+                        coordsTxt: (latD !== null && lngD !== null) ? `${latD.toFixed(6)}, ${lngD.toFixed(6)}` : ""
                     };
                 }
 
-                const dirLimpia = String(ubicacionTexto).replace(/^GPS:\s*/i, "").trim();
-                if (dirLimpia) {
+                const matchDec = textoLimpio.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+                if (matchDec) {
+                    const latDec = parseFloat(matchDec[1]);
+                    const lngDec = parseFloat(matchDec[2]);
+                    const dms = convertirADMS(latDec, lngDec);
                     return {
-                        url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dirLimpia)}`,
+                        url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dms)}`,
+                        esCoordenada: true,
+                        dmsTxt: dms,
+                        coordsTxt: `${latDec.toFixed(6)}, ${lngDec.toFixed(6)}`
+                    };
+                }
+
+                if (textoLimpio) {
+                    return {
+                        url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(textoLimpio)}`,
                         esCoordenada: false,
+                        dmsTxt: "",
                         coordsTxt: ""
                     };
                 }
             }
 
-            return { url: "", esCoordenada: false, coordsTxt: "" };
+            return { url: "", esCoordenada: false, dmsTxt: "", coordsTxt: "" };
         }
 
         window.onload = async function() {
@@ -723,8 +776,8 @@
                 "Carrera #" + carrera.id + " · " + (carrera.cliente || "Cliente") + (carrera.telefono ? " (" + carrera.telefono + ")" : "");
 
             let textoUbic = "📍 Recogida: " + (carrera.ubicacion || "");
-            if (infoMaps && infoMaps.esCoordenada && infoMaps.coordsTxt) {
-                textoUbic += " · Coordenadas: " + infoMaps.coordsTxt;
+            if (infoMaps && infoMaps.esCoordenada && infoMaps.dmsTxt) {
+                textoUbic += " · DMS: " + infoMaps.dmsTxt;
             }
             document.getElementById("activa-ubicacion").textContent = textoUbic;
 
@@ -732,7 +785,7 @@
             if (infoMaps && infoMaps.url) {
                 btnMaps.href = infoMaps.url;
                 btnMaps.textContent = infoMaps.esCoordenada
-                    ? "🗺️ Abrir coordenadas en Google Maps"
+                    ? "🗺️ Abrir en Google Maps (DMS)"
                     : "🗺️ Buscar dirección en Google Maps";
                 btnMaps.classList.remove("oculto");
             } else {
@@ -789,7 +842,7 @@
 
                     const infoMaps = construirUrlGoogleMaps(c.lat, c.lng, c.ubicacion);
                     const detalleCoords = infoMaps.esCoordenada
-                        ? `<div style="font-size:12px;color:#0f766e;margin-top:4px;font-weight:600;">🌐 Coordenadas: ${infoMaps.coordsTxt}</div>`
+                        ? `<div style="font-size:12px;color:#0f766e;margin-top:4px;font-weight:600;">🌐 DMS: ${infoMaps.dmsTxt}</div>`
                         : `<div style="font-size:12px;color:#64748b;margin-top:4px;">✍️ Ubicación manual</div>`;
 
                     card.innerHTML = `
@@ -829,7 +882,7 @@
 
             const infoMaps = acepta ? construirUrlGoogleMaps(datosCarrera.lat, datosCarrera.lng, datosCarrera.ubicacion) : null;
 
-            // Abrir Google Maps inmediatamente en el clic del chofer para evitar bloqueo de pop-ups
+            // Abrir Google Maps en formato DMS inmediatamente en el clic del chofer para evitar bloqueo de pop-ups
             if (acepta && infoMaps && infoMaps.url) {
                 window.open(infoMaps.url, "_blank", "noopener,noreferrer");
             }

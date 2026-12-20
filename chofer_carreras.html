@@ -347,6 +347,15 @@
             word-break: break-word;
         }
 
+        .coord-meta {
+            font-size: 12px;
+            margin-top: 4px;
+            font-weight: 600;
+        }
+
+        .coord-ok { color: #0f766e; }
+        .coord-manual { color: #64748b; }
+
         .acciones-carrera {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -488,7 +497,7 @@
             <div id="activa-cliente" class="carrera-cliente">Cliente</div>
             <div id="activa-ubicacion" class="carrera-ubicacion">📍 Recogida: -</div>
             <a id="btn-abrir-maps-activa" class="btn-maps oculto" href="#" target="_blank" rel="noopener noreferrer">
-                🗺️ Abrir ubicación en Google Maps (DMS)
+                🗺️ Abrir ruta en Google Maps
             </a>
             <button type="button" id="btn-finalizar-carrera" class="btn-finalizar" onclick="finalizarCarreraActual()">
                 🏁 FINALIZAR CARRERA (PONER LIBRE)
@@ -512,24 +521,7 @@
         let choferActual = null;
         let carreraEnCurso = null;
         let intervaloPolling = null;
-
-        function convertirADMS(lat, lng) {
-            const nLat = Number(lat);
-            const nLng = Number(lng);
-            if (!Number.isFinite(nLat) || !Number.isFinite(nLng)) return "";
-
-            const formatear = (valor, pos, neg) => {
-                const hem = valor >= 0 ? pos : neg;
-                const abs = Math.abs(valor);
-                const grados = Math.floor(abs);
-                const minFloat = (abs - grados) * 60;
-                const minutos = Math.floor(minFloat);
-                const segundos = ((minFloat - minutos) * 60).toFixed(1).padStart(4, "0");
-                return `${grados}°${String(minutos).padStart(2, "0")}'${segundos}"${hem}`;
-            };
-
-            return `${formatear(nLat, "N", "S")} ${formatear(nLng, "E", "W")}`;
-        }
+        let cargandoCarreras = false;
 
         function parsearDmsParte(texto) {
             const match = String(texto || "").trim().match(/(\d+)[°º]\s*(\d+)['’]\s*(\d+(?:\.\d+)?)["”]?\s*([NSEW])/i);
@@ -544,16 +536,15 @@
         }
 
         function construirUrlGoogleMaps(lat, lng, ubicacionTexto) {
-            const latNum = parseFloat(String(lat || "").replace(",", ".").trim());
-            const lngNum = parseFloat(String(lng || "").replace(",", ".").trim());
+            const latNum = parseFloat(String(lat ?? "").replace(",", ".").trim());
+            const lngNum = parseFloat(String(lng ?? "").replace(",", ".").trim());
 
             if (Number.isFinite(latNum) && Number.isFinite(lngNum)) {
-                const dms = convertirADMS(latNum, lngNum);
+                const coord = `${latNum.toFixed(6)},${lngNum.toFixed(6)}`;
                 return {
-                    url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dms)}`,
+                    url: `https://www.google.com/maps/dir/?api=1&destination=${coord}&travelmode=driving`,
                     esCoordenada: true,
-                    dmsTxt: dms,
-                    coordsTxt: `${latNum.toFixed(6)}, ${lngNum.toFixed(6)}`
+                    coordsTxt: coord
                 };
             }
 
@@ -564,59 +555,66 @@
                 if (partesDms) {
                     const latD = parsearDmsParte(partesDms[1]);
                     const lngD = parsearDmsParte(partesDms[2]);
-                    const dmsNorm = (latD !== null && lngD !== null)
-                        ? convertirADMS(latD, lngD)
-                        : `${partesDms[1].trim()} ${partesDms[2].trim()}`;
-
-                    return {
-                        url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dmsNorm)}`,
-                        esCoordenada: true,
-                        dmsTxt: dmsNorm,
-                        coordsTxt: (latD !== null && lngD !== null) ? `${latD.toFixed(6)}, ${lngD.toFixed(6)}` : ""
-                    };
+                    if (latD !== null && lngD !== null && Number.isFinite(latD) && Number.isFinite(lngD)) {
+                        const coord = `${latD.toFixed(6)},${lngD.toFixed(6)}`;
+                        return {
+                            url: `https://www.google.com/maps/dir/?api=1&destination=${coord}&travelmode=driving`,
+                            esCoordenada: true,
+                            coordsTxt: coord
+                        };
+                    }
                 }
 
                 const matchDec = textoLimpio.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
                 if (matchDec) {
                     const latDec = parseFloat(matchDec[1]);
                     const lngDec = parseFloat(matchDec[2]);
-                    const dms = convertirADMS(latDec, lngDec);
-                    return {
-                        url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dms)}`,
-                        esCoordenada: true,
-                        dmsTxt: dms,
-                        coordsTxt: `${latDec.toFixed(6)}, ${lngDec.toFixed(6)}`
-                    };
+                    if (Number.isFinite(latDec) && Number.isFinite(lngDec)) {
+                        const coord = `${latDec.toFixed(6)},${lngDec.toFixed(6)}`;
+                        return {
+                            url: `https://www.google.com/maps/dir/?api=1&destination=${coord}&travelmode=driving`,
+                            esCoordenada: true,
+                            coordsTxt: coord
+                        };
+                    }
                 }
 
                 if (textoLimpio) {
                     return {
-                        url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(textoLimpio)}`,
+                        url: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(textoLimpio)}&travelmode=driving`,
                         esCoordenada: false,
-                        dmsTxt: "",
                         coordsTxt: ""
                     };
                 }
             }
 
-            return { url: "", esCoordenada: false, dmsTxt: "", coordsTxt: "" };
+            return { url: "", esCoordenada: false, coordsTxt: "" };
+        }
+
+        async function fetchJson(url, options) {
+            const resp = await fetch(url, options);
+            if (!resp.ok) {
+                throw new Error("HTTP " + resp.status);
+            }
+            return resp.json();
         }
 
         window.onload = async function() {
             const sesion = localStorage.getItem("taxi_chofer_sesion");
-            if (sesion) {
-                try {
-                    const d = JSON.parse(sesion);
-                    if (d.recordar && d.telefono) {
-                        const resp = await fetch(APPS_SCRIPT_URL + "?accion=validar_chofer&telefono=" + encodeURIComponent(d.telefono));
-                        const data = await resp.json();
-                        if (data.ok && data.existe && data.chofer) {
-                            entrarACarreras(data.chofer);
-                        }
+            if (!sesion) return;
+
+            try {
+                const d = JSON.parse(sesion);
+                if (d.recordar && d.telefono) {
+                    const data = await fetchJson(
+                        APPS_SCRIPT_URL + "?accion=validar_chofer&telefono=" + encodeURIComponent(d.telefono)
+                    );
+                    if (data.ok && data.existe && data.chofer) {
+                        entrarACarreras(data.chofer);
                     }
-                } catch (e) {
-                    console.error(e);
                 }
+            } catch (e) {
+                console.error(e);
             }
         };
 
@@ -648,8 +646,9 @@
             btn.disabled = true;
 
             try {
-                const resp = await fetch(APPS_SCRIPT_URL + "?accion=validar_chofer&telefono=" + encodeURIComponent(tel));
-                const data = await resp.json();
+                const data = await fetchJson(
+                    APPS_SCRIPT_URL + "?accion=validar_chofer&telefono=" + encodeURIComponent(tel)
+                );
 
                 if (!data.ok) {
                     err.textContent = data.error || "Error al consultar chofer.";
@@ -709,12 +708,11 @@
             };
 
             try {
-                const resp = await fetch(APPS_SCRIPT_URL, {
+                const data = await fetchJson(APPS_SCRIPT_URL, {
                     method: "POST",
                     headers: { "Content-Type": "text/plain;charset=utf-8" },
                     body: JSON.stringify(nuevoChofer)
                 });
-                const data = await resp.json();
                 if (!data.ok) {
                     err.textContent = data.error || "No se pudo registrar.";
                     return;
@@ -740,7 +738,7 @@
             document.getElementById("lbl-chofer-unidad").textContent =
                 "Unidad " + (chofer.unidad || "--") + " · " + (chofer.vehiculo || "") + " · " + (chofer.placa || "--");
 
-            const estInicial = (chofer.estado || "LIBRE").toUpperCase() === "OCUPADO" ? "OCUPADO" : "LIBRE";
+            const estInicial = String(chofer.estado || "LIBRE").toUpperCase() === "OCUPADO" ? "OCUPADO" : "LIBRE";
             actualizarBadgeEstado(estInicial);
             cambiarVista("vista-carreras");
             cargarCarreras();
@@ -750,7 +748,10 @@
         }
 
         function cerrarSesionChofer() {
-            if (intervaloPolling) clearInterval(intervaloPolling);
+            if (intervaloPolling) {
+                clearInterval(intervaloPolling);
+                intervaloPolling = null;
+            }
             choferActual = null;
             carreraEnCurso = null;
             localStorage.removeItem("taxi_chofer_sesion");
@@ -759,7 +760,7 @@
 
         function actualizarBadgeEstado(estado) {
             const pill = document.getElementById("pill-estado-chofer");
-            const est = (estado || "LIBRE").toUpperCase();
+            const est = String(estado || "LIBRE").toUpperCase();
 
             if (est === "OCUPADO") {
                 pill.textContent = "OCUPADO";
@@ -776,8 +777,8 @@
                 "Carrera #" + carrera.id + " · " + (carrera.cliente || "Cliente") + (carrera.telefono ? " (" + carrera.telefono + ")" : "");
 
             let textoUbic = "📍 Recogida: " + (carrera.ubicacion || "");
-            if (infoMaps && infoMaps.esCoordenada && infoMaps.dmsTxt) {
-                textoUbic += " · DMS: " + infoMaps.dmsTxt;
+            if (infoMaps && infoMaps.esCoordenada && infoMaps.coordsTxt) {
+                textoUbic += " · Coordenadas: " + infoMaps.coordsTxt;
             }
             document.getElementById("activa-ubicacion").textContent = textoUbic;
 
@@ -785,7 +786,7 @@
             if (infoMaps && infoMaps.url) {
                 btnMaps.href = infoMaps.url;
                 btnMaps.textContent = infoMaps.esCoordenada
-                    ? "🗺️ Abrir en Google Maps (DMS)"
+                    ? "🗺️ Abrir ruta en Google Maps"
                     : "🗺️ Buscar dirección en Google Maps";
                 btnMaps.classList.remove("oculto");
             } else {
@@ -805,8 +806,73 @@
             document.getElementById("carrera-activa-box").classList.remove("visible");
         }
 
+        function crearTarjetaCarrera(c) {
+            const card = document.createElement("div");
+            card.className = "carrera-card";
+
+            const top = document.createElement("div");
+            top.className = "carrera-top";
+            const spanId = document.createElement("span");
+            spanId.textContent = "Carrera #" + (c.id || "") + " · Unidad " + (c.unidad_asignada || choferActual.unidad || "");
+            const spanEstado = document.createElement("span");
+            spanEstado.textContent = "ASIGNADA";
+            top.append(spanId, spanEstado);
+
+            const clienteDiv = document.createElement("div");
+            clienteDiv.className = "carrera-cliente";
+            clienteDiv.textContent = (c.cliente || "Cliente") + (c.telefono ? " · " + c.telefono : "");
+
+            const ubicDiv = document.createElement("div");
+            ubicDiv.className = "carrera-ubicacion";
+            const strong = document.createElement("strong");
+            strong.textContent = "📍 Recogida: ";
+            ubicDiv.append(strong, document.createTextNode(c.ubicacion || ""));
+
+            const infoMaps = construirUrlGoogleMaps(c.lat, c.lng, c.ubicacion);
+            const metaDiv = document.createElement("div");
+            metaDiv.className = "coord-meta " + (infoMaps.esCoordenada ? "coord-ok" : "coord-manual");
+            metaDiv.textContent = infoMaps.esCoordenada
+                ? "🌐 Ruta GPS: " + infoMaps.coordsTxt
+                : "✍️ Ubicación manual";
+            ubicDiv.appendChild(metaDiv);
+
+            const acciones = document.createElement("div");
+            acciones.className = "acciones-carrera";
+
+            const btnAceptar = document.createElement("button");
+            btnAceptar.type = "button";
+            btnAceptar.className = "btn-aceptar";
+            btnAceptar.textContent = "✅ ACEPTAR";
+
+            const btnRechazar = document.createElement("button");
+            btnRechazar.type = "button";
+            btnRechazar.className = "btn-rechazar";
+            btnRechazar.textContent = "✖ NO ACEPTAR";
+
+            const datosCarrera = {
+                id: String(c.id || ""),
+                cliente: c.cliente || "Cliente",
+                telefono: c.telefono || "",
+                ubicacion: c.ubicacion || "",
+                lat: c.lat !== undefined ? c.lat : "",
+                lng: c.lng !== undefined ? c.lng : ""
+            };
+
+            btnAceptar.addEventListener("click", function() {
+                responderCarrera(datosCarrera, true, card);
+            });
+            btnRechazar.addEventListener("click", function() {
+                responderCarrera(datosCarrera, false, card);
+            });
+
+            acciones.append(btnAceptar, btnRechazar);
+            card.append(top, clienteDiv, ubicDiv, acciones);
+            return card;
+        }
+
         async function cargarCarreras() {
-            if (!choferActual) return;
+            if (!choferActual || cargandoCarreras) return;
+            cargandoCarreras = true;
             const cont = document.getElementById("lista-carreras");
 
             try {
@@ -815,74 +881,38 @@
                     "&unidad=" + encodeURIComponent(choferActual.unidad || "") +
                     "&telefono=" + encodeURIComponent(choferActual.telefono || "");
 
-                const resp = await fetch(url);
-                const data = await resp.json();
+                const data = await fetchJson(url);
 
                 if (!data.ok) {
                     cont.innerHTML = '<div class="vacio-box">No se pudieron cargar las carreras asignadas.</div>';
                     return;
                 }
 
-                const carreras = data.carreras || [];
+                const carreras = Array.isArray(data.carreras) ? data.carreras : [];
                 if (carreras.length === 0) {
                     cont.innerHTML = '<div class="vacio-box">No tienes carreras asignadas por central en este momento.</div>';
                     return;
                 }
 
-                cont.innerHTML = "";
+                const fragment = document.createDocumentFragment();
                 carreras.forEach(function(c) {
-                    const card = document.createElement("div");
-                    card.className = "carrera-card";
-                    card.dataset.id = c.id;
-                    card.dataset.cliente = c.cliente || "Cliente";
-                    card.dataset.telefono = c.telefono || "";
-                    card.dataset.ubicacion = c.ubicacion || "";
-                    card.dataset.lat = c.lat !== undefined ? c.lat : "";
-                    card.dataset.lng = c.lng !== undefined ? c.lng : "";
-
-                    const infoMaps = construirUrlGoogleMaps(c.lat, c.lng, c.ubicacion);
-                    const detalleCoords = infoMaps.esCoordenada
-                        ? `<div style="font-size:12px;color:#0f766e;margin-top:4px;font-weight:600;">🌐 DMS: ${infoMaps.dmsTxt}</div>`
-                        : `<div style="font-size:12px;color:#64748b;margin-top:4px;">✍️ Ubicación manual</div>`;
-
-                    card.innerHTML = `
-                        <div class="carrera-top">
-                            <span>Carrera #${c.id} · Unidad ${c.unidad_asignada || choferActual.unidad}</span>
-                            <span>ASIGNADA</span>
-                        </div>
-                        <div class="carrera-cliente">${c.cliente || "Cliente"} · ${c.telefono || ""}</div>
-                        <div class="carrera-ubicacion">
-                            📍 <strong>Recogida:</strong> ${c.ubicacion || ""}
-                            ${detalleCoords}
-                        </div>
-                        <div class="acciones-carrera">
-                            <button type="button" class="btn-aceptar" onclick="responderCarrera('${c.id}', true, this)">✅ ACEPTAR</button>
-                            <button type="button" class="btn-rechazar" onclick="responderCarrera('${c.id}', false, this)">✖ NO ACEPTAR</button>
-                        </div>
-                    `;
-                    cont.appendChild(card);
+                    fragment.appendChild(crearTarjetaCarrera(c));
                 });
+                cont.replaceChildren(fragment);
             } catch (e) {
                 console.error(e);
+            } finally {
+                cargandoCarreras = false;
             }
         }
 
-        async function responderCarrera(carreraId, acepta, btnPulsado) {
+        async function responderCarrera(datosCarrera, acepta, card) {
             if (!choferActual) return;
             const aviso = document.getElementById("aviso-central");
-            const card = btnPulsado.closest(".carrera-card");
-            const datosCarrera = {
-                id: carreraId,
-                cliente: card.dataset.cliente,
-                telefono: card.dataset.telefono,
-                ubicacion: card.dataset.ubicacion,
-                lat: card.dataset.lat,
-                lng: card.dataset.lng
-            };
-
+            const carreraId = datosCarrera.id;
             const infoMaps = acepta ? construirUrlGoogleMaps(datosCarrera.lat, datosCarrera.lng, datosCarrera.ubicacion) : null;
 
-            // Abrir Google Maps en formato DMS inmediatamente en el clic del chofer para evitar bloqueo de pop-ups
+            // Abrir Google Maps inmediatamente en el clic del chofer para evitar bloqueo de pop-ups
             if (acepta && infoMaps && infoMaps.url) {
                 window.open(infoMaps.url, "_blank", "noopener,noreferrer");
             }
@@ -893,7 +923,7 @@
                 : "Rechazando carrera y marcando LIBRE (verde)...";
 
             try {
-                const resp = await fetch(APPS_SCRIPT_URL, {
+                const data = await fetchJson(APPS_SCRIPT_URL, {
                     method: "POST",
                     headers: { "Content-Type": "text/plain;charset=utf-8" },
                     body: JSON.stringify({
@@ -907,7 +937,6 @@
                         placa: choferActual.placa
                     })
                 });
-                const data = await resp.json();
 
                 if (data.ok) {
                     if (acepta) {
@@ -920,7 +949,7 @@
                         actualizarBadgeEstado("LIBRE");
                         aviso.textContent = "🟢 Carrera #" + carreraId + " NO ACEPTADA. Estado: LIBRE (verde).";
                     }
-                    cargarCarreras();
+                    await cargarCarreras();
                 } else {
                     aviso.textContent = data.error || "No se pudo enviar la respuesta.";
                     card.querySelectorAll("button").forEach(function(b) { b.disabled = false; });
@@ -942,7 +971,7 @@
             aviso.textContent = "Finalizando carrera y marcando LIBRE (verde)...";
 
             try {
-                const resp = await fetch(APPS_SCRIPT_URL, {
+                const data = await fetchJson(APPS_SCRIPT_URL, {
                     method: "POST",
                     headers: { "Content-Type": "text/plain;charset=utf-8" },
                     body: JSON.stringify({
@@ -952,14 +981,13 @@
                         unidad: choferActual.unidad
                     })
                 });
-                const data = await resp.json();
 
                 if (data.ok) {
                     choferActual.estado = "LIBRE";
                     actualizarBadgeEstado("LIBRE");
                     ocultarCarreraEnCurso();
                     aviso.textContent = "🟢 Carrera #" + idActual + " FINALIZADA. Estado actualizado a LIBRE (verde).";
-                    cargarCarreras();
+                    await cargarCarreras();
                 } else {
                     aviso.textContent = data.error || "No se pudo finalizar la carrera.";
                     btnFin.disabled = false;
